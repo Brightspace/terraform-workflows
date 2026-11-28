@@ -76,12 +76,18 @@ if [ -n "${PARALLELISM:-}" ] && [ "${PARALLELISM}" != "0" ]; then
 	PARALLELISM_FLAG="-parallelism=${PARALLELISM}"
 fi
 
+VARIABLE_FLAGS=()
+if [ -n "${VARIABLES_FILE:-}" ]; then
+	VARIABLE_FLAGS+=("-var-file=${VARIABLES_FILE}")
+fi
+
 set +e
 echo "##[group]terraform plan"
 terraform plan \
 	-input=false \
 	-lock=false \
 	-detailed-exitcode \
+	"${VARIABLE_FLAGS[@]}" \
 	-var "${PROVIDER_ROLE_TFVAR}=${PROVIDER_ROLE_ARN}" \
 	-out "${ARTIFACTS_DIR}/terraform.plan" \
 	${REFRESH} \

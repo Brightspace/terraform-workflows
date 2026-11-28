@@ -1,5 +1,8 @@
 name: Terraform
 
+permissions:
+  contents: read
+
 on:
   workflow_call:
     inputs:
@@ -77,6 +80,8 @@ on:
         value: ${{ github.event_name != 'pull_request' && toJson(jobs.plan_apply.outputs.*) != '[]' }}
 
     secrets:
+      TERRAFORM_VARIABLE_SECRETS:
+        required: false
       ARTIFACT_REPOSITORIES_SECRET_1:
         required: false
       ARTIFACT_REPOSITORIES_SECRET_2:
@@ -112,7 +117,7 @@ jobs:
 
     steps:
     - id: parse
-      uses: Brightspace/terraform-workflows/actions/parse-config@v4
+      uses: $/actions/parse-config
       with:
         # GHA's fromJson() supports comments in JSON strings which is nice from
         # an end-user perspective (e.g. naming account ids). toJson(fromJson())
@@ -138,7 +143,7 @@ jobs:
 
     - if: ${{ inputs.artifact_repositories != '' }}
       name: Download artifact repositories
-      uses: Brightspace/terraform-workflows/actions/plan/artifact-repositories@v4
+      uses: $/actions/plan/artifact-repositories
       with:
         artifacts_dir: ${{ fromJson(steps.parse.outputs.config)[matrix.key || matrix.environment].workspace_path }}/.artifacts
         config: ${{ inputs.artifact_repositories }}
@@ -164,10 +169,11 @@ jobs:
         aws-region: us-east-1
 
     - id: plan
-      uses: Brightspace/terraform-workflows/actions/plan@v4
+      uses: $/actions/plan
       with:
         comment_plan: ${{ inputs.comment_plan }}
         config: ${{ toJson(fromJson(steps.parse.outputs.config)[matrix.key || matrix.environment]) }}
+        variable_secrets: ${{ secrets.TERRAFORM_VARIABLE_SECRETS }}
         terraform_version: ${{ inputs.terraform_version }}
         refresh_on_pr: ${{ inputs.refresh_on_pr }}
         require_lockfile: ${{ inputs.require_lockfile }}
@@ -435,7 +441,7 @@ jobs:
 
     steps:
     - id: parse
-      uses: Brightspace/terraform-workflows/actions/parse-config@v4
+      uses: $/actions/parse-config
       with:
         # GHA's fromJson() supports comments in JSON strings which is nice from
         # an end-user perspective (e.g. naming account ids). toJson(fromJson())
@@ -450,6 +456,6 @@ jobs:
         aws-region: us-east-1
 
     - name: Download and summarize plans
-      uses: Brightspace/terraform-workflows/actions/plan/summary@v4
+      uses: $/actions/plan/summary
       with:
         workspaces: ${{ steps.parse.outputs.workspaces }}
