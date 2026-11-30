@@ -160,6 +160,14 @@ The path to the terraform workspace within your repository.
 The terraform variable to set when specifying the provider role ARN.
 Defaults to the configured account value else to `terraform_role_arn`.
 
+###### `Workspace.variables` (`object`)
+
+**Optional**.
+A map of root-module Terraform variable names to values for this workspace.
+Supply non-secret values directly, such as `"instance_count": 2` in the example below.
+Use `@secret:alias` to reference a value in the `TERRAFORM_VARIABLE_SECRETS` workflow secret.
+See [Passing secrets to Terraform](#passing-secrets-to-terraform) below.
+
 ---
 
 ##### `default_branch` (`string`)
@@ -208,6 +216,44 @@ Raising this can reduce deploy time for workspaces with a large number of resour
 **Optional**.
 If specified, sends notifications to the Slack channel at the end of Terraform Plan and Apply jobs.
 You must also add the [GitHub Actions](https://d2l.slack.com/apps/A04BR0NCZAS-github-actions) Slack app to the channel's integrations.
+
+### Passing secrets to Terraform
+
+Add your GitHub secret to `TERRAFORM_VARIABLE_SECRETS` and reference its alias in the workspace's `variables`:
+
+```yaml
+jobs:
+  terraform:
+    uses: Brightspace/terraform-workflows/.github/workflows/workflow.yml@v4
+    with:
+      terraform_version: "1.13.0"
+      config: |
+        [{
+          "account_id": "111111111111",
+          "workspaces": [{
+            "environment": "dev/us-east-1",
+            "path": "terraform/environments/dev/us-east-1",
+            "variables": {
+              "instance_count": 2,
+              "api_key": "@secret:api_key"
+            }
+          }]
+        }]
+    secrets:
+      TERRAFORM_VARIABLE_SECRETS: |
+        {
+          "api_key": ${{ toJSON(secrets.API_KEY) }}
+        }
+```
+
+Declare the Terraform variable as sensitive:
+
+```tf
+variable "api_key" {
+  type      = string
+  sensitive = true
+}
+```
 
 ## Terraform Format
 

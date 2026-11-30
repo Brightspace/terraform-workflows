@@ -14,6 +14,10 @@ inputs:
     description: Environment config object from terraform-workflows/configure
     required: true
 
+  variable_secrets:
+    description: JSON object of secret aliases referenced by @secret strings in config.variables
+    default: '{}'
+
   refresh_on_pr:
     description: true/false. Whether to do a refresh for PR plans.
     default: true
@@ -60,18 +64,40 @@ runs:
       run: |
         echo "artifacts_dir=$(mktemp -d)" >> "${GITHUB_OUTPUT}"
 
+    - id: variables
+      uses: Brightspace/third-party-actions@actions/github-script
+      env:
+        CONFIG: ${{ inputs.config }}
+        VARIABLE_SECRETS: ${{ inputs.variable_secrets }}
+      with:
+        script: |
+          const variablesJs = `${process.env.GITHUB_ACTION_PATH}/variables.js`
+          require(variablesJs).configureVariables({
+            workspace_config: process.env.CONFIG,
+            variable_secrets: process.env.VARIABLE_SECRETS,
+            core,
+          });
+
     - id: plan
       working-directory: ${{ fromJson(inputs.config).workspace_path }}
       run: ${{ github.action_path }}/plan.sh
       shell: bash
       env:
         ARTIFACTS_DIR: ${{ steps.setup.outputs.artifacts_dir }}
+        VARIABLES_FILE: ${{ steps.variables.outputs.variables_file }}
         WORKSPACE_KEY: ${{ fromJson(inputs.config).key }}
         PROVIDER_ROLE_ARN: ${{ fromJson(inputs.config).provider_role_arn }}
         PROVIDER_ROLE_TFVAR: ${{ fromJson(inputs.config).provider_role_tfvar }}
         REFRESH_ON_PR: ${{ inputs.refresh_on_pr }}
         REQUIRE_LOCKFILE: ${{ inputs.require_lockfile }}
         PARALLELISM: ${{ inputs.parallelism }}
+
+    - if: ${{ always() && steps.variables.outputs.variables_file != '' }}
+      shell: bash
+      run: |
+        rm -f -- "${VARIABLES_FILE}"
+      env:
+        VARIABLES_FILE: ${{ steps.variables.outputs.variables_file }}
 
     - run: ${{ github.action_path }}/details.sh
       shell: bash

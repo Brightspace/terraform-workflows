@@ -75,6 +75,8 @@ on:
         value: ${{ github.event_name != 'pull_request' && toJson(jobs.plan.outputs.*) != '[]' }}
 
     secrets:
+      TERRAFORM_VARIABLE_SECRETS:
+        required: false
       ARTIFACT_REPOSITORIES_SECRET_1:
         required: false
       ARTIFACT_REPOSITORIES_SECRET_2:
@@ -165,6 +167,7 @@ jobs:
       with:
         comment_plan: ${{ inputs.comment_plan }}
         config: ${{ toJson(fromJson(steps.parse.outputs.config)[matrix.key || matrix.environment]) }}
+        variable_secrets: ${{ secrets.TERRAFORM_VARIABLE_SECRETS }}
         terraform_version: ${{ inputs.terraform_version }}
         refresh_on_pr: ${{ inputs.refresh_on_pr }}
         require_lockfile: ${{ inputs.require_lockfile }}

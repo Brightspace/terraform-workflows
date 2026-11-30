@@ -35,7 +35,8 @@ echo "${CONFIG}" \
 			"provider_role_tfvar": $tfvar,
 			"environment": .environment,
 			"key": (.key // .environment),
-			"workspace_path": .path
+			"workspace_path": .path,
+			"variables": (if has("variables") then .variables else {} end)
 		}' \
 	 	- \
 	| xargs -d'\n' -I{} env WSCONFIG='{}' "${HERE}/configure.sh"
