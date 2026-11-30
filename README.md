@@ -164,6 +164,7 @@ Defaults to the configured account value else to `terraform_role_arn`.
 
 **Optional**.
 A map of root-module Terraform variable names to values for this workspace.
+Supply non-secret values directly, such as `"instance_count": 2` in the example below.
 Use `@secret:alias` to reference a value in the `TERRAFORM_VARIABLE_SECRETS` workflow secret.
 See [Passing secrets to Terraform](#passing-secrets-to-terraform) below.
 
@@ -233,6 +234,7 @@ jobs:
             "environment": "dev/us-east-1",
             "path": "terraform/environments/dev/us-east-1",
             "variables": {
+              "instance_count": 2,
               "api_key": "@secret:api_key"
             }
           }]
